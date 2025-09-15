@@ -1,0 +1,22 @@
+{
+  "name": "box-lambda-function",
+  "version": "1.0.0",
+  "description": "AWS Lambda function for Box API access token management",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "deploy": "zip -r box-lambda-function.zip . && aws lambda update-function-code --function-name box-access-token-handler --zip-file fileb://box-lambda-function.zip"
+  },
+  "dependencies": {
+    "aws-sdk": "^2.1691.0"
+  },
+  "keywords": [
+    "aws",
+    "lambda",
+    "box-api",
+    "oauth2",
+    "access-token"
+  ],
+  "author": "Your Name",
+  "license": "MIT"
+}

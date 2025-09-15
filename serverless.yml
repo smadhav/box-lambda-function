@@ -1,0 +1,106 @@
+service: box-lambda-function
+
+frameworkVersion: '3'
+
+provider:
+  name: aws
+  runtime: nodejs18.x
+  stage: ${opt:stage, 'dev'}
+  region: ${opt:region, 'us-east-1'}
+  memorySize: 256
+  timeout: 30
+  environment:
+    TOKEN_TABLE_NAME: ${self:service}-${self:provider.stage}-tokens
+    BOX_SECRET_NAME: ${self:service}-${self:provider.stage}-box-credentials
+  
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - secretsmanager:GetSecretValue
+          Resource:
+            - arn:aws:secretsmanager:${self:provider.region}:*:secret:${self:service}-${self:provider.stage}-box-credentials*
+        - Effect: Allow
+          Action:
+            - dynamodb:PutItem
+            - dynamodb:GetItem
+            - dynamodb:UpdateItem
+            - dynamodb:DeleteItem
+            - dynamodb:Query
+            - dynamodb:Scan
+          Resource:
+            - arn:aws:dynamodb:${self:provider.region}:*:table/${self:service}-${self:provider.stage}-tokens
+            - arn:aws:dynamodb:${self:provider.region}:*:table/${self:service}-${self:provider.stage}-tokens/index/*
+
+functions:
+  boxAccessTokenHandler:
+    handler: index.handler
+    events:
+      - http:
+          path: /box/token
+          method: post
+          cors: true
+      - http:
+          path: /box/token/{folderId}
+          method: get
+          cors: true
+
+resources:
+  Resources:
+    # DynamoDB Table for storing access tokens
+    TokensTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ${self:provider.environment.TOKEN_TABLE_NAME}
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: folderId
+            AttributeType: S
+        KeySchema:
+          - AttributeName: folderId
+            KeyType: HASH
+        TimeToLiveSpecification:
+          AttributeName: ttl
+          Enabled: true
+        StreamSpecification:
+          StreamViewType: NEW_AND_OLD_IMAGES
+
+    # Secrets Manager Secret for Box API credentials
+    BoxCredentialsSecret:
+      Type: AWS::SecretsManager::Secret
+      Properties:
+        Name: ${self:provider.environment.BOX_SECRET_NAME}
+        Description: Box API Client ID and Client Secret
+        SecretString: |
+          {
+            "clientId": "your-box-client-id-here",
+            "clientSecret": "your-box-client-secret-here"
+          }
+
+  Outputs:
+    ApiGatewayRestApiId:
+      Value:
+        Ref: ApiGatewayRestApi
+      Export:
+        Name: ${self:service}-${self:provider.stage}-api-id
+    
+    ApiGatewayRestApiRootResourceId:
+      Value:
+        Fn::GetAtt:
+          - ApiGatewayRestApi
+          - RootResourceId
+      Export:
+        Name: ${self:service}-${self:provider.stage}-api-root-resource-id
+    
+    TokensTableName:
+      Value:
+        Ref: TokensTable
+      Export:
+        Name: ${self:service}-${self:provider.stage}-tokens-table
+    
+    BoxCredentialsSecretArn:
+      Value:
+        Ref: BoxCredentialsSecret
+      Export:
+        Name: ${self:service}-${self:provider.stage}-box-credentials-secret

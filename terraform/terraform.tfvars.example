@@ -1,0 +1,14 @@
+# Copy this file to terraform.tfvars and fill in your values
+
+# AWS Configuration
+aws_region = "us-east-1"
+environment = "dev"
+
+# Box API Credentials (Get these from Box Developer Console)
+box_client_id = "your-box-client-id-here"
+box_client_secret = "your-box-client-secret-here"
+
+# Lambda Configuration (Optional)
+lambda_timeout = 30
+lambda_memory_size = 256
+token_ttl = 3600
