@@ -35,7 +35,12 @@ API Gateway → Lambda Function → Box API (OAuth2)
 1. Go to [Box Developer Console](https://app.box.com/developers/console)
 2. Create a new app or use an existing one
 3. Configure the app with OAuth2 settings
-4. Note down the **Client ID** and **Client Secret**
+4. Note down the **Client ID**, **Client Secret**, and **Enterprise ID**
+5. For enterprise authentication, you'll need:
+   - `client_id`: Your Box app's client ID
+   - `client_secret`: Your Box app's client secret
+   - `box_subject_type`: Usually "enterprise"
+   - `box_subject_id`: Your Box enterprise ID (e.g., "281779040")
 
 ## Deployment Options
 
@@ -87,7 +92,9 @@ API Gateway → Lambda Function → Box API (OAuth2)
      ```json
      {
        "clientId": "your-box-client-id",
-       "clientSecret": "your-box-client-secret"
+       "clientSecret": "your-box-client-secret",
+       "boxSubjectType": "enterprise",
+       "boxSubjectId": "your-enterprise-id"
      }
      ```
 
@@ -261,6 +268,8 @@ Example error response:
    - Verify Box API credentials are correct
    - Check if the Box app is properly configured
    - Ensure the Box API endpoint is accessible
+   - Verify enterprise ID is correct for your Box organization
+   - Check if the app has enterprise-level permissions
 
 3. **"Failed to store access token"**
    - Check if the DynamoDB table exists

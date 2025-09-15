@@ -1,11 +1,13 @@
-const AWS = require('aws-sdk');
+const { DynamoDBClient } = require('@aws-sdk/client-dynamodb');
+const { DynamoDBDocumentClient, GetCommand, ScanCommand, DeleteCommand } = require('@aws-sdk/lib-dynamodb');
 
 // Configuration
-const REGION = 'us-east-1';
+const REGION = 'us-west-2';
 const TABLE_NAME = 'box-lambda-function-dev-tokens';
 
 // Initialize DynamoDB client
-const dynamodb = new AWS.DynamoDB.DocumentClient({ region: REGION });
+const dynamodbClient = new DynamoDBClient({ region: REGION });
+const dynamodb = DynamoDBDocumentClient.from(dynamodbClient);
 
 /**
  * Retrieve a stored access token for a specific folder ID
@@ -14,14 +16,14 @@ const dynamodb = new AWS.DynamoDB.DocumentClient({ region: REGION });
  */
 async function retrieveAccessToken(folderId) {
     try {
-        const params = {
+        const command = new GetCommand({
             TableName: TABLE_NAME,
             Key: {
                 folderId: folderId
             }
-        };
+        });
 
-        const result = await dynamodb.get(params).promise();
+        const result = await dynamodb.send(command);
         
         if (result.Item) {
             console.log(`✅ Token found for folder ID: ${folderId}`);
@@ -51,11 +53,11 @@ async function retrieveAccessToken(folderId) {
  */
 async function listAllTokens() {
     try {
-        const params = {
+        const command = new ScanCommand({
             TableName: TABLE_NAME
-        };
+        });
 
-        const result = await dynamodb.scan(params).promise();
+        const result = await dynamodb.send(command);
         
         console.log(`📊 Found ${result.Items.length} tokens:`);
         console.log('=====================================');
@@ -82,14 +84,14 @@ async function listAllTokens() {
  */
 async function deleteToken(folderId) {
     try {
-        const params = {
+        const command = new DeleteCommand({
             TableName: TABLE_NAME,
             Key: {
                 folderId: folderId
             }
-        };
+        });
 
-        await dynamodb.delete(params).promise();
+        await dynamodb.send(command);
         console.log(`🗑️ Token deleted for folder ID: ${folderId}`);
     } catch (error) {
         console.error('Error deleting token:', error);

@@ -6,7 +6,7 @@ set -e
 
 # Configuration
 FUNCTION_NAME="box-access-token-handler"
-REGION="us-east-1"
+REGION="us-west-2"
 ENVIRONMENT="dev"
 
 echo "🚀 Starting deployment of Box Lambda Function..."

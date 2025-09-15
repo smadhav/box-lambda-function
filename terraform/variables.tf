@@ -1,7 +1,7 @@
 variable "aws_region" {
   description = "AWS region where resources will be created"
   type        = string
-  default     = "us-east-1"
+  default     = "us-west-2"
 }
 
 variable "environment" {
@@ -23,6 +23,18 @@ variable "box_client_id" {
 
 variable "box_client_secret" {
   description = "Box API Client Secret"
+  type        = string
+  sensitive   = true
+}
+
+variable "box_subject_type" {
+  description = "Box Subject Type (usually 'enterprise')"
+  type        = string
+  default     = "enterprise"
+}
+
+variable "box_subject_id" {
+  description = "Box Enterprise ID"
   type        = string
   sensitive   = true
 }

@@ -5,10 +5,17 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "deploy": "zip -r box-lambda-function.zip . && aws lambda update-function-code --function-name box-access-token-handler --zip-file fileb://box-lambda-function.zip"
+    "build": "npm run clean && npm run package",
+    "clean": "if exist box-lambda-function.zip del box-lambda-function.zip",
+    "package": "powershell -Command \"Compress-Archive -Path 'index.js','package.json' -DestinationPath 'box-lambda-function.zip' -Force\"",
+    "package-all": "powershell -Command \"Get-ChildItem -Path . -Include 'index.js','package.json' | Compress-Archive -DestinationPath 'box-lambda-function.zip' -Force\"",
+    "deploy": "npm run build && aws lambda update-function-code --function-name box-access-token-handler --zip-file fileb://box-lambda-function.zip"
   },
   "dependencies": {
-    "aws-sdk": "^2.1691.0"
+    "@aws-sdk/client-dynamodb": "^3.0.0",
+    "@aws-sdk/lib-dynamodb": "^3.0.0",
+    "@aws-sdk/client-secrets-manager": "^3.0.0",
+    "@aws-sdk/client-lambda": "^3.0.0"
   },
   "keywords": [
     "aws",

@@ -1,11 +1,11 @@
-const AWS = require('aws-sdk');
+const { LambdaClient, InvokeCommand } = require('@aws-sdk/client-lambda');
 
 // Configuration
-const REGION = 'us-east-1';
+const REGION = 'us-west-2';
 const FUNCTION_NAME = 'box-access-token-handler-dev';
 
 // Initialize Lambda client
-const lambda = new AWS.Lambda({ region: REGION });
+const lambda = new LambdaClient({ region: REGION });
 
 /**
  * Test the Lambda function with different scenarios
@@ -64,13 +64,13 @@ async function testLambdaFunction() {
  * @returns {Object} Lambda response
  */
 async function invokeLambda(payload) {
-    const params = {
+    const command = new InvokeCommand({
         FunctionName: FUNCTION_NAME,
         InvocationType: 'RequestResponse',
         Payload: JSON.stringify(payload)
-    };
+    });
 
-    return await lambda.invoke(params).promise();
+    return await lambda.send(command);
 }
 
 // Run tests

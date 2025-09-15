@@ -4,9 +4,9 @@ frameworkVersion: '3'
 
 provider:
   name: aws
-  runtime: nodejs18.x
+  runtime: nodejs22.x
   stage: ${opt:stage, 'dev'}
-  region: ${opt:region, 'us-east-1'}
+  region: ${opt:region, 'us-west-2'}
   memorySize: 256
   timeout: 30
   environment:
@@ -75,7 +75,9 @@ resources:
         SecretString: |
           {
             "clientId": "your-box-client-id-here",
-            "clientSecret": "your-box-client-secret-here"
+            "clientSecret": "your-box-client-secret-here",
+            "boxSubjectType": "enterprise",
+            "boxSubjectId": "your-enterprise-id-here"
           }
 
   Outputs:

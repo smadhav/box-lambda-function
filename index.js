@@ -1,10 +1,13 @@
-const AWS = require('aws-sdk');
+const { DynamoDBClient } = require('@aws-sdk/client-dynamodb');
+const { DynamoDBDocumentClient, PutCommand } = require('@aws-sdk/lib-dynamodb');
+const { SecretsManagerClient, GetSecretValueCommand } = require('@aws-sdk/client-secrets-manager');
 const https = require('https');
 const querystring = require('querystring');
 
-// Initialize AWS SDK
-const dynamodb = new AWS.DynamoDB.DocumentClient();
-const secretsManager = new AWS.SecretsManager();
+// Initialize AWS SDK v3 clients
+const dynamodbClient = new DynamoDBClient({});
+const dynamodb = DynamoDBDocumentClient.from(dynamodbClient);
+const secretsManager = new SecretsManagerClient({});
 
 // Configuration
 const TABLE_NAME = process.env.TOKEN_TABLE_NAME || 'BoxAccessTokens';
@@ -84,19 +87,22 @@ exports.handler = async (event, context) => {
  */
 async function getBoxCredentials() {
     try {
-        const secretValue = await secretsManager.getSecretValue({
+        const command = new GetSecretValueCommand({
             SecretId: SECRET_NAME
-        }).promise();
+        });
+        const secretValue = await secretsManager.send(command);
         
         const credentials = JSON.parse(secretValue.SecretString);
         
-        if (!credentials.clientId || !credentials.clientSecret) {
-            throw new Error('Invalid credentials: clientId and clientSecret are required');
+        if (!credentials.clientId || !credentials.clientSecret || !credentials.boxSubjectId) {
+            throw new Error('Invalid credentials: clientId, clientSecret, and boxSubjectId are required');
         }
         
         return {
             clientId: credentials.clientId,
-            clientSecret: credentials.clientSecret
+            clientSecret: credentials.clientSecret,
+            boxSubjectType: credentials.boxSubjectType || 'enterprise',
+            boxSubjectId: credentials.boxSubjectId
         };
     } catch (error) {
         console.error('Error retrieving credentials:', error);
@@ -105,7 +111,7 @@ async function getBoxCredentials() {
 }
 
 /**
- * Generate Box API access token using OAuth2 client credentials flow
+ * Generate Box API access token using OAuth2 client credentials flow with enterprise authentication
  * @param {Object} credentials - Box API credentials
  * @returns {String} Access token
  */
@@ -114,7 +120,9 @@ async function generateBoxAccessToken(credentials) {
         const postData = querystring.stringify({
             grant_type: 'client_credentials',
             client_id: credentials.clientId,
-            client_secret: credentials.clientSecret
+            client_secret: credentials.clientSecret,
+            box_subject_type: credentials.boxSubjectType || 'enterprise',
+            box_subject_id: credentials.boxSubjectId
         });
         
         const options = {
@@ -182,7 +190,8 @@ async function storeAccessToken(folderId, accessToken) {
     };
     
     try {
-        await dynamodb.put(params).promise();
+        const command = new PutCommand(params);
+        await dynamodb.send(command);
         console.log(`Access token stored for folder ID: ${folderId}`);
     } catch (error) {
         console.error('Error storing access token:', error);

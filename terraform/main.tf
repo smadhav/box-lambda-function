@@ -77,8 +77,10 @@ resource "aws_secretsmanager_secret" "box_credentials" {
 resource "aws_secretsmanager_secret_version" "box_credentials" {
   secret_id = aws_secretsmanager_secret.box_credentials.id
   secret_string = jsonencode({
-    clientId     = var.box_client_id
-    clientSecret = var.box_client_secret
+    clientId       = var.box_client_id
+    clientSecret   = var.box_client_secret
+    boxSubjectType = var.box_subject_type
+    boxSubjectId   = var.box_subject_id
   })
 }
 
@@ -161,7 +163,7 @@ resource "aws_lambda_function" "box_lambda" {
   role            = aws_iam_role.lambda_role.arn
   handler         = "index.handler"
   source_code_hash = filebase64sha256("box-lambda-function.zip")
-  runtime         = "nodejs18.x"
+  runtime         = "nodejs22.x"
   timeout         = 30
   memory_size     = 256
 
