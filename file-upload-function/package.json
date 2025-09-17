@@ -1,0 +1,26 @@
+{
+  "name": "box-file-upload-function",
+  "version": "1.0.0",
+  "description": "AWS Lambda function for Box file uploads via API Gateway",
+  "main": "file-upload-handler.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "build": "npm run clean && npm run package",
+    "clean": "if exist box-file-upload-function.zip del box-file-upload-function.zip && if exist dist rmdir /s /q dist",
+    "package": "npm install --production && powershell -Command \"Compress-Archive -Path 'file-upload-handler.js','package.json','node_modules' -DestinationPath 'box-file-upload-function.zip' -Force\"",
+    "deploy": "npm run build && aws lambda update-function-code --function-name box-file-upload-handler --zip-file fileb://box-file-upload-function.zip"
+  },
+  "dependencies": {
+    "@aws-sdk/client-secrets-manager": "^3.0.0",
+    "lambda-multipart-parser": "^1.0.1"
+  },
+  "keywords": [
+    "aws",
+    "lambda",
+    "box-api",
+    "file-upload",
+    "api-gateway"
+  ],
+  "author": "Your Name",
+  "license": "MIT"
+}

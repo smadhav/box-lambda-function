@@ -1,0 +1,46 @@
+service: box-file-upload-function
+
+frameworkVersion: '3'
+
+provider:
+  name: aws
+  runtime: nodejs22.x
+  stage: ${opt:stage, 'dev'}
+  region: ${opt:region, 'us-west-2'}
+  memorySize: 512
+  timeout: 30
+  environment:
+    BOX_SECRET_NAME: ${self:service}-${self:provider.stage}-box-credentials
+  apiGateway:
+    binaryMediaTypes:
+      - multipart/form-data
+  
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - secretsmanager:GetSecretValue
+          Resource:
+            - arn:aws:secretsmanager:${self:provider.region}:*:secret:${self:service}-${self:provider.stage}-box-credentials*
+
+functions:
+  fileUploadHandler:
+    handler: file-upload-handler.handler
+    events:
+      - http:
+          path: /fileupload/newfile
+          method: post
+          cors: true
+          integration: lambda-proxy
+          request:
+            contentHandling: CONVERT_TO_BINARY
+
+plugins:
+  - serverless-offline
+
+custom:
+  serverless-offline:
+    httpPort: 3001
+    babelOptions:
+      presets: ["env"]

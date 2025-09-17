@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Box File Upload Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input[type="text"], input[type="file"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        button:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
+        .progress {
+            width: 100%;
+            height: 20px;
+            background-color: #e9ecef;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 10px 0;
+            display: none;
+        }
+        .progress-bar {
+            height: 100%;
+            background-color: #007bff;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 4px;
+            display: none;
+        }
+        .success {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .error {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .info {
+            background-color: #d1ecf1;
+            border: 1px solid #bee5eb;
+            color: #0c5460;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📁 Box File Upload Test</h1>
+        <p>Test the Box file upload API by selecting a file and providing a folder ID.</p>
+        
+        <form id="uploadForm">
+            <div class="form-group">
+                <label for="folderId">Folder ID:</label>
+                <input type="text" id="folderId" name="folderId" placeholder="Enter Box folder ID" required>
+                <small>This should be a valid Box folder ID where you want to upload the file.</small>
+            </div>
+            
+            <div class="form-group">
+                <label for="file">Select File:</label>
+                <input type="file" id="file" name="file" required>
+                <small>Supported formats: JPEG, PNG, GIF, PDF, TXT, DOC, DOCX (Max: 100MB)</small>
+            </div>
+            
+            <div class="form-group">
+                <label for="fileName">File Name:</label>
+                <input type="text" id="fileName" name="fileName" placeholder="Enter file name" required>
+                <small>This will be the name of the file in Box.</small>
+            </div>
+            
+            <div class="form-group">
+                <label for="apiKey">API Key:</label>
+                <input type="text" id="apiKey" name="apiKey" placeholder="Enter your API key" required>
+                <small>Your API Gateway API key for authentication.</small>
+            </div>
+            
+            <button type="submit" id="uploadBtn">Upload File</button>
+        </form>
+        
+        <div class="progress" id="progress">
+            <div class="progress-bar" id="progressBar"></div>
+        </div>
+        
+        <div class="result" id="result"></div>
+    </div>
+
+    <script>
+        document.getElementById('uploadForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const folderId = document.getElementById('folderId').value;
+            const fileInput = document.getElementById('file');
+            const fileName = document.getElementById('fileName').value;
+            const apiKey = document.getElementById('apiKey').value;
+            const uploadBtn = document.getElementById('uploadBtn');
+            const progress = document.getElementById('progress');
+            const progressBar = document.getElementById('progressBar');
+            const result = document.getElementById('result');
+            
+            if (!fileInput.files[0]) {
+                showResult('Please select a file to upload.', 'error');
+                return;
+            }
+            
+            const file = fileInput.files[0];
+            
+            // Show progress bar
+            progress.style.display = 'block';
+            uploadBtn.disabled = true;
+            uploadBtn.textContent = 'Uploading...';
+            
+            // Create FormData matching the curl format
+            const formData = new FormData();
+            formData.append('attributes', JSON.stringify({
+                name: fileName,
+                parent: { id: folderId }
+            }));
+            formData.append('file', file);
+            
+            try {
+                // Replace with your actual API Gateway URL
+                const apiUrl = 'https://qjidiegyfh.execute-api.us-west-2.amazonaws.com/test/fileupload/newfile';
+                
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: {
+                        'X-API-Key': apiKey
+                    },
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    showResult(`
+                        <strong>✅ Upload Successful!</strong><br>
+                        <strong>File ID:</strong> ${data.fileId}<br>
+                        <strong>File Name:</strong> ${data.fileName}<br>
+                        <strong>Folder ID:</strong> ${data.folderId}<br>
+                        <strong>Size:</strong> ${formatFileSize(data.size)}<br>
+                        <strong>Uploaded At:</strong> ${new Date(data.uploadedAt).toLocaleString()}
+                    `, 'success');
+                } else {
+                    showResult(`
+                        <strong>❌ Upload Failed</strong><br>
+                        <strong>Error:</strong> ${data.error}<br>
+                        <strong>Message:</strong> ${data.message}
+                    `, 'error');
+                }
+            } catch (error) {
+                showResult(`
+                    <strong>❌ Upload Error</strong><br>
+                    <strong>Error:</strong> ${error.message}
+                `, 'error');
+            } finally {
+                // Hide progress bar
+                progress.style.display = 'none';
+                uploadBtn.disabled = false;
+                uploadBtn.textContent = 'Upload File';
+            }
+        });
+        
+        function showResult(message, type) {
+            const result = document.getElementById('result');
+            result.innerHTML = message;
+            result.className = `result ${type}`;
+            result.style.display = 'block';
+        }
+        
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+        
+        // Update progress bar (simulated)
+        function updateProgress(percent) {
+            const progressBar = document.getElementById('progressBar');
+            progressBar.style.width = percent + '%';
+        }
+    </script>
+</body>
+</html>
